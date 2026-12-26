@@ -133,6 +133,30 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: scripts/deploy.sh
 
+  report:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - uses: actions/download-artifact@v8
+        with:
+          name: junit
+          path: target/surefire-reports
+      - run: python -m pip install reportlab==5.2.0
+      - run: python scripts/report.py --deployed
+        env:
+          ANSIBLE_RECAP: ${{ needs.deploy.outputs.recap }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: report
+          path: output/pdf/calculator.pdf
+          if-no-files-found: error
+
   release:
     needs: [build, docker]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
