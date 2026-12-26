@@ -1,0 +1,11 @@
+all:
+  hosts:
+    calculator:
+      ansible_host: "{{ lookup('env', 'SSH_HOST') }}"
+      ansible_user: "{{ lookup('env', 'SSH_USER') }}"
+      ansible_port: "{{ lookup('env', 'SSH_PORT') | default('22', true) | int }}"
+      ansible_python_interpreter: /usr/bin/python3
+      ansible_ssh_common_args: >-
+        -o BatchMode=yes -o IdentitiesOnly=yes
+        -o StrictHostKeyChecking=yes -o HostKeyAlias=calculator-vps
+        -o UserKnownHostsFile="{{ inventory_dir }}/known_hosts"

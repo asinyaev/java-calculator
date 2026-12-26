@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: calculator-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   security:
     runs-on: ubuntu-latest
@@ -103,6 +107,31 @@ jobs:
           digest=$(grep -Eo 'digest: sha256:[a-f0-9]{64}' push.log | tail -1 | cut -d' ' -f2)
           echo "image=$IMAGE@$digest" >> "$GITHUB_OUTPUT"
           docker push "$IMAGE:latest"
+
+  deploy:
+    needs: docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      recap: ${{ steps.ansible.outputs.recap }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - run: python -m pip install ansible==14.7.0
+      - name: Deploy by digest and verify the second run
+        id: ansible
+        env:
+          APP_IMAGE: ${{ needs.docker.outputs.image }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: scripts/deploy.sh
 
   release:
     needs: [build, docker]

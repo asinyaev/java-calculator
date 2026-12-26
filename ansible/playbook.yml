@@ -1,0 +1,46 @@
+---
+- name: Deploy Java calculator
+  hosts: calculator
+  gather_facts: false
+  vars:
+    app_image: "{{ lookup('env', 'APP_IMAGE') }}"
+    app_name: java-calculator
+    app_port: 8080
+  tasks:
+    - name: Install Python bindings for HTTP requests
+      become: true
+      ansible.builtin.apt:
+        name: python3-requests
+        state: present
+      tags: [prerequisites]
+
+    - name: Run the tested image on the VPS
+      community.docker.docker_container:
+        name: "{{ app_name }}"
+        image: "{{ app_image }}"
+        pull: missing
+        state: started
+        restart_policy: unless-stopped
+        published_ports:
+          - "127.0.0.1:{{ app_port }}:8080"
+
+    - name: Verify that the calculator returns 15 for 10 + 5
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/calculate"
+        method: POST
+        body_format: json
+        body:
+          a: 10
+          operation: "+"
+          b: 5
+        use_proxy: false
+        use_netrc: false
+        timeout: 5
+      register: check
+      retries: 12
+      delay: 2
+      until: check.status == 200 and check.json.result == 15
+
+    - name: Show the response from the server
+      ansible.builtin.debug:
+        msg: "POST /calculate | HTTP {{ check.status }} | result={{ check.json.result }}"
