@@ -1,3 +1,4 @@
+import java.io.PrintStream;
 import java.util.Set;
 import java.util.Scanner;
 
@@ -6,23 +7,23 @@ public class Calculator {
 
     public static void main(String[] args) {
         try (Scanner scanner = new Scanner(System.in)) {
-            runCalculator(scanner);
+            runCalculator(scanner, System.out);
         }
     }
 
-    private static void runCalculator(Scanner scanner) {
+    static void runCalculator(Scanner scanner, PrintStream out) {
         double result = 0;
         boolean hasResult = false;
         String operation = null;
 
-        System.out.println("Команда C сбрасывает результат, S завершает работу.");
+        out.println("Команда C сбрасывает результат, S завершает работу.");
         while (true) {
             if (!hasResult) {
-                System.out.println("Введите первое число.");
+                out.println("Введите первое число.");
             } else if (operation == null) {
-                System.out.println("Введите операцию (+, -, *, /).");
+                out.println("Введите операцию (+, -, *, /).");
             } else {
-                System.out.println("Введите второе число.");
+                out.println("Введите второе число.");
             }
 
             if (!scanner.hasNext()) {
@@ -36,7 +37,7 @@ public class Calculator {
                 result = 0;
                 hasResult = false;
                 operation = null;
-                System.out.println("Результат сброшен.");
+                out.println("Результат сброшен.");
                 continue;
             }
 
@@ -44,7 +45,7 @@ public class Calculator {
                 if (OPERATIONS.contains(input)) {
                     operation = input;
                 } else {
-                    System.out.println("Неизвестная операция: " + input);
+                    out.println("Неизвестная операция: " + input);
                 }
                 continue;
             }
@@ -53,7 +54,7 @@ public class Calculator {
             try {
                 operand = Double.parseDouble(input);
             } catch (NumberFormatException exception) {
-                System.out.println("Не удалось прочитать число: " + input);
+                out.println("Не удалось прочитать число: " + input);
                 continue;
             }
 
@@ -63,10 +64,10 @@ public class Calculator {
                 continue;
             }
             if (operation.equals("/") && operand == 0) {
-                System.out.println("На ноль делить нельзя.");
+                out.println("На ноль делить нельзя.");
             } else {
                 result = calculate(result, operation, operand);
-                System.out.println("Результат: " + result);
+                out.println("Результат: " + result);
             }
             operation = null;
         }

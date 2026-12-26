@@ -1,0 +1,4 @@
+/target/
+*.class
+/output/pdf/
+/tmp/pdfs/

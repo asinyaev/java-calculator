@@ -3,12 +3,37 @@
 Запустите калькулятор из корня репозитория с JDK 21:
 
 ```sh
-java Calculator.java
+java src/main/java/Calculator.java
 ```
 
 Введите первое число, знак операции и второе число. Их можно разделять пробелами или вводить с новой строки. Дробную часть пишите через точку.
 
 Например, введите `2 + 3`. Калькулятор выведет `5.0`. Теперь введите `* 4`, чтобы получить `20.0`. Команда `C` начинает новый расчёт, а `S` закрывает программу.
+
+## Сборка и тестирование
+
+Для сборки нужны JDK 21 и Maven 3.9. Из корня проекта выполните
+
+```sh
+mvn verify
+java -jar target/calculator.jar
+```
+
+Maven компилирует код, запускает тесты JUnit и собирает исполняемый JAR.
+Тесты проверяют четыре операции, продолжение расчёта, обработку ошибок, сброс и выход.
+
+## GitHub Actions
+
+[![Java CI/CD](https://github.com/asinyaev/java-calculator/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/asinyaev/java-calculator/actions/workflows/ci-cd.yml)
+
+[Workflow](.github/workflows/ci-cd.yml) запускается при каждом push и при открытии, обновлении или повторном открытии pull request.
+
+- **build** устанавливает Temurin 21, восстанавливает кэш Maven по `pom.xml`, выполняет `mvn verify` и запускает JAR на примере `2 + 3 * 4`. Калькулятор выполняет действия последовательно, поэтому ожидается `20.0`.
+- **deploy** при отправке тега вида `v1.0.0` скачивает JAR успешной сборки и публикует его в GitHub Releases. Право на запись есть только у этой задачи.
+
+Для скачивания промежуточной сборки откройте успешный запуск в [Actions](https://github.com/asinyaev/java-calculator/actions/workflows/ci-cd.yml) и выберите **Artifacts → calculator**. Архив хранится 30 дней. Распакуйте его и выполните `java -jar calculator.jar`.
+
+Готовую версию можно [скачать из Releases](https://github.com/asinyaev/java-calculator/releases/latest/download/calculator.jar) без сборки и распаковки.
 
 ## Ответы на вопросы задания
 
