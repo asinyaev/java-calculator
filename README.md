@@ -22,6 +22,41 @@ java -jar target/calculator.jar
 Maven компилирует код, запускает тесты JUnit и собирает исполняемый JAR.
 Тесты проверяют четыре операции, продолжение расчёта, обработку ошибок, сброс и выход.
 
+## Запуск в Docker
+
+Для запуска контейнера достаточно Docker. Калькулятор читает команды из стандартного ввода, поэтому оставьте его открытым флагом `-i`.
+
+### Образ из GitHub Container Registry
+
+После первой успешной публикации в [GHCR](https://github.com/asinyaev/java-calculator/pkgs/container/java-calculator) скачайте образ и запустите калькулятор:
+
+```sh
+image=ghcr.io/asinyaev/java-calculator:latest
+docker pull "$image"
+docker run --rm -it "$image"
+```
+
+Для закрытого пакета перед скачиванием выполните `docker login ghcr.io -u ИМЯ_НА_GITHUB`. Введите в приглашении пароля персональный токен (classic) с правом `read:packages` от аккаунта с доступом к пакету. Чтобы разрешить скачивание без входа, владелец может выбрать **Public** в настройках видимости пакета. [Документация GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
+
+Для проверки без интерактивного ввода выполните:
+
+```sh
+echo '2 + 3 * 4 S' | docker run --rm -i "$image"
+```
+
+Ожидаются строки `Результат: 5.0` и `Результат: 20.0`. Калькулятор считает слева направо. По команде `S` он завершит работу, а Docker удалит контейнер.
+
+### Локальная сборка
+
+Из корня репозитория выполните:
+
+```sh
+docker build -t java-calculator:local .
+echo '2 + 3 * 4 S' | docker run --rm -i java-calculator:local
+```
+
+В [Dockerfile](Dockerfile) этап `build` запускает `mvn verify` с JDK 21. Этап `runtime` копирует только `calculator.jar` в образ с Temurin JRE 21 и запускает его от пользователя с UID 10001. Maven, исходники и JDK остаются на этапе сборки.
+
 ## GitHub Actions
 
 [![Java CI/CD](https://github.com/asinyaev/java-calculator/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/asinyaev/java-calculator/actions/workflows/ci-cd.yml)
@@ -29,7 +64,10 @@ Maven компилирует код, запускает тесты JUnit и со
 [Workflow](.github/workflows/ci-cd.yml) запускается при каждом push и при открытии, обновлении или повторном открытии pull request.
 
 - **build** устанавливает Temurin 21, восстанавливает кэш Maven по `pom.xml`, выполняет `mvn verify` и запускает JAR на примере `2 + 3 * 4`. Калькулятор выполняет действия последовательно, поэтому ожидается `20.0`.
-- **deploy** при отправке тега вида `v1.0.0` скачивает JAR успешной сборки и публикует его в GitHub Releases. Право на запись есть только у этой задачи.
+- **docker** после успешного `build` при push в `main` собирает образ для `linux/amd64` и `linux/arm64`. Шаг `docker/build-push-action` за один вызов присваивает теги `sha-<полный SHA коммита>` и `latest` и отправляет образ в GHCR. Затем задача скачивает образ по SHA, запускает контейнер и проверяет строку `Результат: 20.0`. Для входа в GHCR используется встроенный `GITHUB_TOKEN` с правом `packages: write` только у этой задачи.
+- **deploy** при отправке тега вида `v1.0.0` скачивает JAR успешной сборки и публикует его в GitHub Releases. Только у этой задачи есть право `contents: write`.
+
+Чтобы повторить проверку для конкретной опубликованной версии, замените `latest` в имени образа на тег из GHCR. Если этот коммит открыт локально, получить точное имя можно командой `image="ghcr.io/asinyaev/java-calculator:sha-$(git rev-parse HEAD)"`.
 
 Для скачивания промежуточной сборки откройте успешный запуск в [Actions](https://github.com/asinyaev/java-calculator/actions/workflows/ci-cd.yml) и выберите **Artifacts → calculator**. Архив хранится 30 дней. Распакуйте его и выполните `java -jar calculator.jar`.
 
