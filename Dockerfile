@@ -8,4 +8,6 @@ FROM eclipse-temurin:21-jre AS runtime
 WORKDIR /app
 COPY --from=build /build/target/calculator.jar .
 USER 10001:10001
+EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "calculator.jar"]
+CMD ["--server"]
