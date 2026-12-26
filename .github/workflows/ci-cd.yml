@@ -8,6 +8,19 @@ permissions:
   contents: read
 
 jobs:
+  security:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [sast, sca, secrets]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: scripts/security.sh ${{ matrix.check }}
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -45,7 +58,7 @@ jobs:
           if-no-files-found: error
 
   docker:
-    needs: build
+    needs: [build, security]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -84,7 +97,7 @@ jobs:
           grep -Fx 'Результат: 20.0' result.txt
 
   deploy:
-    needs: build
+    needs: [build, security]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
