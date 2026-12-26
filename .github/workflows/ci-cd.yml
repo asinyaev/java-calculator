@@ -37,6 +37,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: junit
+          path: target/surefire-reports/TEST-*.xml
+          if-no-files-found: error
+
   docker:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

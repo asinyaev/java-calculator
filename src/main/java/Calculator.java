@@ -1,6 +1,6 @@
 import java.io.PrintStream;
-import java.util.Set;
 import java.util.Scanner;
+import java.util.Set;
 
 public class Calculator {
     private static final Set<String> OPERATIONS = Set.of("+", "-", "*", "/");
@@ -53,6 +53,10 @@ public class Calculator {
             double operand;
             try {
                 operand = Double.parseDouble(input);
+                if (!Double.isFinite(operand)) {
+                    out.println("Нужно ввести конечное число.");
+                    continue;
+                }
             } catch (NumberFormatException exception) {
                 out.println("Не удалось прочитать число: " + input);
                 continue;
@@ -63,23 +67,33 @@ public class Calculator {
                 hasResult = true;
                 continue;
             }
-            if (operation.equals("/") && operand == 0) {
-                out.println("На ноль делить нельзя.");
-            } else {
+            try {
                 result = calculate(result, operation, operand);
                 out.println("Результат: " + result);
+            } catch (IllegalArgumentException error) {
+                out.println(error.getMessage());
             }
             operation = null;
         }
     }
 
-    private static double calculate(double result, String operation, double operand) {
-        return switch (operation) {
+    static double calculate(double result, String operation, double operand) {
+        if (!Double.isFinite(result) || !Double.isFinite(operand)) {
+            throw new IllegalArgumentException("Нужно ввести конечное число.");
+        }
+        if (operation.equals("/") && operand == 0) {
+            throw new IllegalArgumentException("На ноль делить нельзя.");
+        }
+        double value = switch (operation) {
             case "+" -> result + operand;
             case "-" -> result - operand;
             case "*" -> result * operand;
             case "/" -> result / operand;
             default -> throw new IllegalArgumentException("Неизвестная операция: " + operation);
         };
+        if (!Double.isFinite(value)) {
+            throw new IllegalArgumentException("Слишком большое число.");
+        }
+        return value;
     }
 }

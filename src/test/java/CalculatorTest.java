@@ -50,6 +50,11 @@ class CalculatorTest {
     }
 
     @Test
+    void retriesNonFiniteNumbers() {
+        assertEquals(List.of("Нужно ввести конечное число.", "Результат: 5.0"), answers("NaN 2 + 3"));
+    }
+
+    @Test
     void stopsBeforeNextOperand() {
         assertEquals(List.of(), answers("4 + s 5"));
     }
